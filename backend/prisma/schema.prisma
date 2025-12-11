@@ -1,0 +1,45 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  username  String
+  email     String    @unique
+  password  String
+  avatar    String?
+  status    String    @default("offline")
+  lastSeen  DateTime  @default(now())
+  messagesSent     Message[] @relation("SentMessages")
+  messagesReceived Message[] @relation("ReceivedMessages")
+  conversationsAsMember1 Conversation[] @relation("Member1")
+  conversationsAsMember2 Conversation[] @relation("Member2")
+}
+
+
+model Message {
+  id         Int      @id @default(autoincrement())
+  content    String
+  timestamp  DateTime @default(now())
+  senderId   Int
+  receiverId Int
+  seen       Boolean  @default(false)
+  status     String   @default("sent") // NEW: sent | delivered | seen
+
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id])
+  receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id])
+}
+
+model Conversation {
+  id        Int      @id @default(autoincrement())
+  member1Id Int
+  member2Id Int
+
+  member1   User     @relation("Member1", fields: [member1Id], references: [id])
+  member2   User     @relation("Member2", fields: [member2Id], references: [id])
+}
